@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BulkGen — Bulk Generator</title>
+  <title>BulkGen — Bulk Generator Umum</title>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -43,23 +44,26 @@
         </div>
         <div class="min-w-0">
           <h1 class="font-extrabold text-sm sm:text-base text-slate-900 truncate">BulkGen</h1>
-          <p class="text-[10px] sm:text-xs text-slate-500 truncate">Bulk Generator</p>
+          <p id="activeProjectLabel" class="text-[10px] sm:text-xs text-slate-500 truncate">Project: Capaian Hafalan</p>
         </div>
       </div>
 
       <!-- Indikator Jumlah Data & Tombol Cloud -->
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <span id="badgeStudentCount" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
           <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
           <span>3 Data</span>
         </span>
-        <button onclick="loadProjectFromCloud()" title="Muat project tersimpan dari Cloud" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-semibold transition">
+        <button onclick="openProjectsModal()" title="Daftar project tersimpan di Cloud" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-semibold transition">
           <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
           </svg>
-          <span class="hidden sm:inline">Muat Cloud</span>
+          <span class="hidden sm:inline">Daftar Project</span>
         </button>
-        <button id="btnPublishCloud" onclick="saveProjectToCloud()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+        <button onclick="createNewProject()" title="Buat project baru" class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold transition">
+          <span>+ Baru</span>
+        </button>
+        <button id="btnPublishCloud" onclick="saveProjectToCloud()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
           </svg>
@@ -96,13 +100,13 @@
             </button>
             <select id="editorPreviewSelect" onchange="state.previewIndex = Number(this.value); renderAllCanvases();" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50 max-w-[160px]"></select>
           </div>
-         
+          <p id="templateInfoText" class="text-[11px] text-slate-500 font-medium">Ukuran asli: 1080 × 1350 px (Contoh)</p>
         </div>
 
         <div class="bg-slate-200/70 rounded-2xl border border-slate-300 p-3 sm:p-5 flex items-center justify-center overflow-hidden">
           <canvas id="editorCanvas" class="max-w-full max-h-[68vh] w-auto h-auto rounded-xl shadow-lg bg-white cursor-move"></canvas>
         </div>
-      
+        <p class="text-[11px] text-slate-500 text-center">Geser elemen langsung di kanvas • Di HP, gunakan <strong>cubit 2 jari (pinch-to-zoom)</strong> pada elemen terpilih untuk mengubah ukuran.</p>
       </div>
 
       <!-- Kolom Kanan: Layer & Inspector Tipografi -->
@@ -127,7 +131,7 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="font-bold text-sm sm:text-base text-slate-800">Data Massal &amp; Kolom Dinamis</h2>
-          
+          <p class="text-xs text-slate-500">Foto otomatis dikompres ke WebP &amp; tersimpan di <strong>Cloudinary</strong>.</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">+ Tambah Kolom</button>
@@ -199,6 +203,29 @@
   <!-- Toast Notifikasi -->
   <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg text-center max-w-[90vw]"></div>
 
+  <!-- Modal Daftar Project Multi-Project -->
+  <div id="projectsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-lg max-h-[80vh] flex flex-col overflow-hidden">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-bold text-base text-slate-900">Daftar Project Cloud</h3>
+          <p class="text-[11px] text-slate-500">Hemat kuota: hanya membaca 1 dokumen indeks.</p>
+        </div>
+        <button onclick="closeProjectsModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-1">&times;</button>
+      </div>
+      <div id="projectsListWrap" class="p-4 overflow-y-auto flex flex-col gap-2.5 flex-1">
+        <p class="text-xs text-slate-500 text-center py-6">Memuat daftar project...</p>
+      </div>
+      <div class="p-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center gap-2">
+        <div class="flex items-center gap-2">
+          <button onclick="closeProjectsModal(); loadProjectFromCloud('hafalan_aktif');" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">Muat Cloud Lama</button>
+          <button onclick="closeProjectsModal(); createNewProject();" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">+ Baru</button>
+        </div>
+        <button onclick="closeProjectsModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Tambah Kolom Dinamis -->
   <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5">
@@ -248,6 +275,8 @@
     ];
 
     const state = {
+      projectId: 'hafalan_aktif',
+      projectName: 'Capaian Hafalan',
       activeTab: 'design',
       templateImg: null,
       templateUrl: '',
@@ -325,9 +354,47 @@
       });
     }
 
-    async function uploadToCloudinary(file) {
+    // Kompresi gambar di sisi browser sebelum upload ke Cloudinary
+    async function compressImageFile(file, isTemplate = false) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = isTemplate ? 1200 : 600;
+            let w = img.naturalWidth;
+            let h = img.naturalHeight;
+            if (w > maxDim || h > maxDim) {
+              const ratio = Math.min(maxDim / w, maxDim / h);
+              w = Math.round(w * ratio);
+              h = Math.round(h * ratio);
+            }
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const mime = isTemplate ? 'image/png' : 'image/webp';
+            const quality = isTemplate ? 1.0 : 0.8;
+            c.toBlob((blob) => {
+              if (!blob) return resolve(file);
+              const ext = isTemplate ? '.png' : '.webp';
+              const newName = (file.name || 'image').replace(/\.[^/.]+$/, '') + ext;
+              resolve(new File([blob], newName, { type: mime }));
+            }, mime, quality);
+          };
+          img.onerror = () => resolve(file);
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve(file);
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadToCloudinary(file, isTemplate = false) {
+      const optimizedFile = await compressImageFile(file, isTemplate);
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', optimizedFile);
       formData.append('upload_preset', UPLOAD_PRESET);
       const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
         method: 'POST',
@@ -1058,18 +1125,47 @@
     }
 
     // =========================================================================
-    // 8. CLOUD SYNC (FIREBASE FIRESTORE - 1 DOKUMEN JSON TUNGGAL)
+    // 8. CLOUD SYNC (MULTI-PROJECT HEMAT KUOTA FIRESTORE)
     // =========================================================================
+    function updateProjectLabel() {
+      const el = document.getElementById('activeProjectLabel');
+      if (el) el.textContent = `Project: ${state.projectName || 'Project Baru'}`;
+    }
+
+    function createNewProject() {
+      state.projectId = 'proj_' + Date.now();
+      state.projectName = 'Project Baru';
+      state.templateUrl = '';
+      state.templateName = 'Template Contoh';
+      state.previewIndex = 0;
+      state.columns = ['Nama Siswa', 'Kelas', 'Capaian Ziyadah', 'Capaian Murajaah'];
+      state.students = [{ id: 's-' + Date.now(), 'Nama Siswa': 'Data Baru', 'Kelas': '7A', 'Capaian Ziyadah': '', 'Capaian Murajaah': '', Foto: '' }];
+      createDefaultTemplate();
+      updateProjectLabel();
+      renderStudentTable(); refreshStudentDropdowns(); renderLayerList(); renderInspector(); updateBadges(); renderAllCanvases();
+      showToast('Project baru siap diedit! Unggah template PNG untuk memulai.');
+    }
+
     async function saveProjectToCloud() {
       if (!db) return showToast('Firebase Firestore belum siap.');
       if (!state.templateUrl) return showToast('Unggah Template PNG terlebih dahulu agar tersimpan di Cloud.');
+
+      const inputName = prompt('Masukkan Nama Project:', state.projectName || state.templateName || 'Project BulkGen');
+      if (inputName === null) return;
+      state.projectName = inputName.trim() || 'Project BulkGen';
+      if (!state.projectId) state.projectId = 'proj_' + Date.now();
+
       const btn = document.getElementById('btnPublishCloud');
       const oldText = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<span>Menyimpan...</span>';
       try {
         const cleanStudents = state.students.map(s => ({ ...s, Foto: (s.Foto && !s.Foto.startsWith('data:')) ? s.Foto : '' }));
-        await db.collection('projects').doc('hafalan_aktif').set({
+        const updatedAt = new Date().toISOString();
+
+        // 1. Simpan dokumen proyek tunggal (1 write)
+        await db.collection('projects').doc(state.projectId).set({
+          projectName: state.projectName,
           templateUrl: state.templateUrl,
           templateWidth: state.templateWidth,
           templateHeight: state.templateHeight,
@@ -1077,9 +1173,24 @@
           columns: state.columns,
           elements: state.elements,
           students: cleanStudents,
-          updatedAt: new Date().toISOString()
+          updatedAt
         });
-        showToast('Project berhasil dipublish ke Portal!');
+
+        // 2. Perbarui 1 dokumen indeks ringan agar modal daftar project hanya butuh 1 read!
+        const idxRef = db.collection('projects').doc('project_index');
+        const idxSnap = await idxRef.get();
+        let list = idxSnap.exists && Array.isArray(idxSnap.data().items) ? idxSnap.data().items : [];
+        list = list.filter(item => item.id !== state.projectId);
+        list.unshift({
+          id: state.projectId,
+          name: state.projectName,
+          count: cleanStudents.length,
+          updatedAt
+        });
+        await idxRef.set({ items: list, lastActiveId: state.projectId });
+
+        updateProjectLabel();
+        showToast(`"${state.projectName}" berhasil dipublish ke Portal!`);
       } catch (err) {
         showToast('Gagal menyimpan ke Firestore: ' + err.message);
       } finally {
@@ -1088,13 +1199,15 @@
       }
     }
 
-    async function loadProjectFromCloud() {
+    async function loadProjectFromCloud(projectId = 'hafalan_aktif') {
       if (!db) return showToast('Firebase Firestore belum siap.');
       showToast('Memuat project dari Cloud...');
       try {
-        const doc = await db.collection('projects').doc('hafalan_aktif').get();
-        if (!doc.exists) return showToast('Belum ada project di Cloud.');
+        const doc = await db.collection('projects').doc(projectId).get();
+        if (!doc.exists) return showToast('Project tidak ditemukan di Cloud.');
         const data = doc.data();
+        state.projectId = projectId;
+        state.projectName = data.projectName || data.templateName || 'Project Cloud';
         state.templateUrl = data.templateUrl || '';
         state.templateWidth = data.templateWidth || 1080;
         state.templateHeight = data.templateHeight || 1350;
@@ -1107,13 +1220,61 @@
           const img = await preloadImage(state.templateUrl);
           if (img) state.templateImg = img;
         }
-        document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${state.templateName})`;
-        document.getElementById('exportResolution').textContent = `${state.templateWidth} × ${state.templateHeight} px`;
+        updateProjectLabel();
+        const infoEl = document.getElementById('templateInfoText');
+        if (infoEl) infoEl.textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${state.templateName})`;
+        const resEl = document.getElementById('exportResolution');
+        if (resEl) resEl.textContent = `${state.templateWidth} × ${state.templateHeight} px`;
         renderStudentTable(); refreshStudentDropdowns(); renderLayerList(); renderInspector(); updateBadges(); renderAllCanvases();
-        showToast(`Berhasil memuat ${state.students.length} data dari Cloud!`);
+        showToast(`Berhasil memuat "${state.projectName}" (${state.students.length} data)!`);
       } catch (err) {
         showToast('Gagal memuat dari Firestore: ' + err.message);
       }
+    }
+
+    async function openProjectsModal() {
+      const modal = document.getElementById('projectsModal');
+      const wrap = document.getElementById('projectsListWrap');
+      modal.classList.remove('hidden');
+      wrap.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Memuat daftar project (1 read)...</p>';
+      try {
+        const idxSnap = await db.collection('projects').doc('project_index').get();
+        let items = idxSnap.exists && Array.isArray(idxSnap.data().items) ? idxSnap.data().items : [];
+        if (!items.length) {
+          wrap.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Belum ada daftar project. Klik <b>Publish</b> untuk menyimpan project pertama Anda.</p>';
+          return;
+        }
+        wrap.innerHTML = items.map(item => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-xs sm:text-sm text-slate-800 truncate">${escapeHtml(item.name)}</p>
+              <p class="text-[11px] text-slate-500">${item.count || 0} data • ${item.updatedAt ? new Date(item.updatedAt).toLocaleDateString('id-ID') : '-'}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="copyPortalLink('${item.id}')" title="Salin link portal wali kelas" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-bold">Salin Link</button>
+              <button onclick="closeProjectsModal(); loadProjectFromCloud('${item.id}');" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Buka</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        wrap.innerHTML = `<p class="text-xs text-rose-500 text-center py-6">Gagal memuat daftar: ${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    function closeProjectsModal() {
+      document.getElementById('projectsModal').classList.add('hidden');
+    }
+
+    function copyPortalLink(projectId) {
+      const base = window.location.href.substring(0, window.location.href.lastIndexOf('/') + 1);
+      const url = `${base}portal-walas.html?id=${encodeURIComponent(projectId)}`;
+      const temp = document.createElement('textarea');
+      temp.value = url;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Link Portal Wali Kelas disalin!');
     }
 
     // =========================================================================
@@ -1137,7 +1298,11 @@
     }
 
     function updateBadges() {
-      document.getElementById('badgeStudentCount').querySelector('span:last-child').textContent = `${state.students.length} Data`;
+      const badgeEl = document.getElementById('badgeStudentCount');
+      if (badgeEl) {
+        const span = badgeEl.querySelector('span:last-child');
+        if (span) span.textContent = `${state.students.length} Data`;
+      }
     }
 
     let toastTimer = null;
@@ -1213,7 +1378,7 @@
         const student = findBestMatchingStudent(normFile);
         if (!student) { skippedCount++; continue; }
         try {
-          const url = await uploadToCloudinary(file);
+          const url = await uploadToCloudinary(file, false);
           student.Foto = url;
           await preloadImage(url);
           matchedCount++;
@@ -1235,6 +1400,7 @@
       renderStudentTable();
       refreshStudentDropdowns();
       updateBadges();
+      updateProjectLabel();
       setupCanvasInteractions();
       renderAllCanvases();
 
@@ -1262,8 +1428,8 @@
           return;
         }
         try {
-          showToast('Menyimpan template ke Cloudinary...');
-          const url = await uploadToCloudinary(file);
+          showToast('Mengompres & menyimpan template ke Cloudinary...');
+          const url = await uploadToCloudinary(file, true);
           const cloudImg = await preloadImage(url);
           if (cloudImg) {
             state.templateImg = cloudImg;
@@ -1278,7 +1444,7 @@
         }
         e.target.value = '';
       });
-      
+
       document.getElementById('excelUploadInput').addEventListener('change', handleExcelImport);
 
       document.getElementById('rowPhotoUploadInput').addEventListener('change', async (e) => {
@@ -1287,9 +1453,9 @@
         const s = state.students.find(x => x.id === activeUploadRowId);
         if (!s) return;
         const primary = getPrimaryCol();
-        showToast(`Mengunggah foto ${s[primary] || 'data'}...`);
+        showToast(`Mengompres & mengunggah foto ${s[primary] || 'data'}...`);
         try {
-          const url = await uploadToCloudinary(file);
+          const url = await uploadToCloudinary(file, false);
           s.Foto = url;
           await preloadImage(url);
           renderStudentTable();
