@@ -99,6 +99,13 @@
     let templateImg = null;
     let activeClass = 'Semua';
     const imageCache = {};
+    let lazyObserver = null;
+
+    // Sisipkan parameter Cloudinary f_auto,q_auto,w_... agar preview super ringan
+    function getOptimizedCloudinaryUrl(url, width = 400) {
+      if (!url || !url.includes('res.cloudinary.com') || url.includes('/f_auto')) return url;
+      return url.replace('/upload/', `/upload/f_auto,q_auto,w_${width}/`);
+    }
 
     function showToast(msg) {
       const t = document.getElementById('toast');
@@ -144,9 +151,9 @@
     }
 
     function wrapTextLines(ctx, text, maxWidth) {
-      if (!maxWidth || maxWidth <= 0) return text.split('\n');
+      if (!maxWidth || maxWidth <= 0) return String(text).split('\n');
       const lines = [];
-      for (const p of text.split('\n')) {
+      for (const p of String(text).split('\n')) {
         let current = '';
         for (const word of p.split(' ')) {
           const test = current ? current + ' ' + word : word;
@@ -158,10 +165,11 @@
       return lines.length ? lines : [''];
     }
 
-    async function drawPhotoElement(ctx, el, student) {
+    async function drawPhotoElement(ctx, el, student, isPreview = false) {
       const halfW = el.width / 2, halfH = el.height / 2;
       const x = el.x - halfW, y = el.y - halfH;
-      const img = student.Foto ? await preloadImage(student.Foto) : null;
+      const photoUrl = student.Foto ? (isPreview ? getOptimizedCloudinaryUrl(student.Foto, 400) : student.Foto) : '';
+      const img = photoUrl ? await preloadImage(photoUrl) : null;
       ctx.save();
       ctx.beginPath();
       if (el.shape === 'circle') ctx.ellipse(el.x, el.y, halfW, halfH, 0, 0, Math.PI * 2);
@@ -253,21 +261,28 @@
       ctx.restore();
     }
 
-    async function drawCard(canvas, student) {
-      canvas.width = project.templateWidth || 1080;
-      canvas.height = project.templateHeight || 1350;
+    async function drawCard(canvas, student, scale = 1) {
+      const targetW = Math.round((project.templateWidth || 1080) * scale);
+      const targetH = Math.round((project.templateHeight || 1350) * scale);
+      canvas.width = targetW;
+      canvas.height = targetH;
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.clearRect(0, 0, targetW, targetH);
 
+      ctx.save();
+      ctx.scale(scale, scale);
+
+      const isPreview = scale < 1;
       const behind = (project.elements || []).filter(e => e.type === 'photo' && e.layer === 'behind');
       const front = (project.elements || []).filter(e => !(e.type === 'photo' && e.layer === 'behind'));
 
-      for (const el of behind) await drawPhotoElement(ctx, el, student);
-      if (templateImg) ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
+      for (const el of behind) await drawPhotoElement(ctx, el, student, isPreview);
+      if (templateImg) ctx.drawImage(templateImg, 0, 0, project.templateWidth || 1080, project.templateHeight || 1350);
       for (const el of front) {
-        if (el.type === 'photo') await drawPhotoElement(ctx, el, student);
+        if (el.type === 'photo') await drawPhotoElement(ctx, el, student, isPreview);
         else drawTextElement(ctx, el, student);
       }
+      ctx.restore();
     }
 
     function getPrimaryCol() {
@@ -296,7 +311,7 @@
       const primary = getPrimaryCol();
       const label = s[primary] || s['Nama Siswa'] || 'kartu';
       const off = document.createElement('canvas');
-      await drawCard(off, s);
+      await drawCard(off, s, 1); // Resolusi penuh saat diunduh
       const a = document.createElement('a');
       a.href = off.toDataURL('image/png');
       a.download = `Kartu_${sanitize(label)}.png`;
@@ -314,7 +329,7 @@
       wrap.classList.remove('hidden');
 
       for (let i = 0; i < list.length; i++) {
-        await drawCard(off, list[i]);
+        await drawCard(off, list[i], 1); // Resolusi penuh saat ekspor ZIP
         const label = list[i][primary] || list[i]['Nama Siswa'] || 'kartu';
         const blob = await new Promise(res => off.toBlob(res, 'image/png'));
         zip.file(`${String(i + 1).padStart(2, '0')}_${sanitize(label)}.png`, blob);
@@ -364,6 +379,21 @@
       const grid = document.getElementById('galleryGrid');
       grid.innerHTML = '';
 
+      if (lazyObserver) lazyObserver.disconnect();
+      lazyObserver = new IntersectionObserver((entries, obs) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const canvas = entry.target;
+          const sid = canvas.dataset.sid;
+          const student = list.find(x => x.id === sid);
+          if (student && !canvas.dataset.rendered) {
+            canvas.dataset.rendered = '1';
+            drawCard(canvas, student, 0.4); // Preview 40% jauh lebih ringan di RAM HP
+          }
+          obs.unobserve(canvas);
+        });
+      }, { rootMargin: '200px 0px' });
+
       list.forEach(s => {
         const title = s[primary] || s['Nama Siswa'] || 'Kartu';
         const sub = showKelas ? (s['Kelas'] || '-') : '';
@@ -371,7 +401,7 @@
         card.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col';
         card.innerHTML = `
           <div class="bg-slate-100 p-2">
-            <canvas id="c-${s.id}" class="w-full h-auto block rounded-xl bg-white shadow-sm"></canvas>
+            <canvas id="c-${s.id}" data-sid="${s.id}" class="w-full h-auto block rounded-xl bg-white shadow-sm aspect-[4/5]"></canvas>
           </div>
           <div class="p-3.5 flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -385,13 +415,19 @@
         `;
         grid.appendChild(card);
         const canvas = document.getElementById(`c-${s.id}`);
-        drawCard(canvas, s);
+        lazyObserver.observe(canvas);
       });
     }
 
     async function initPortal() {
       try {
-        const doc = await db.collection('projects').doc('hafalan_aktif').get();
+        const params = new URLSearchParams(window.location.search);
+        let projectId = params.get('id');
+        if (!projectId) {
+          const idxSnap = await db.collection('projects').doc('project_index').get();
+          projectId = (idxSnap.exists && idxSnap.data().lastActiveId) ? idxSnap.data().lastActiveId : 'hafalan_aktif';
+        }
+        const doc = await db.collection('projects').doc(projectId).get();
         if (!doc.exists) {
           document.getElementById('loadingBox').textContent = 'Belum ada project yang dipublish oleh Admin.';
           return;
@@ -400,7 +436,7 @@
         templateImg = await preloadImage(project.templateUrl);
         document.getElementById('loadingBox').classList.add('hidden');
         document.getElementById('subtitleInfo').textContent =
-          `${project.students.length} data • ${project.templateName || 'BulkGen'}`;
+          `${project.students.length} data • ${project.projectName || project.templateName || 'BulkGen'}`;
         renderClassFilters();
         renderGallery();
       } catch (err) {
