@@ -1250,8 +1250,10 @@
             state.templateWidth = localImg.naturalWidth;
             state.templateHeight = localImg.naturalHeight;
             state.templateName = file.name;
-            document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Lokal)`;
-            document.getElementById('exportResolution').textContent = `${state.templateWidth} × ${state.templateHeight} px`;
+            const infoEl = document.getElementById('templateInfoText');
+            if (infoEl) infoEl.textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Lokal)`;
+            const resEl = document.getElementById('exportResolution');
+            if (resEl) resEl.textContent = `${state.templateWidth} × ${state.templateHeight} px`;
             renderAllCanvases();
           }
         } catch (localErr) {
@@ -1266,7 +1268,8 @@
           if (cloudImg) {
             state.templateImg = cloudImg;
             state.templateUrl = url;
-            document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Cloud)`;
+            const infoEl = document.getElementById('templateInfoText');
+            if (infoEl) infoEl.textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Cloud)`;
             renderAllCanvases();
             showToast('Template berhasil tersimpan di Cloudinary!');
           }
@@ -1275,7 +1278,7 @@
         }
         e.target.value = '';
       });
-
+      
       document.getElementById('excelUploadInput').addEventListener('change', handleExcelImport);
 
       document.getElementById('rowPhotoUploadInput').addEventListener('change', async (e) => {
