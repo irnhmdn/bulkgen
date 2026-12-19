@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BulkGen — Bulk Generator</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts Lengkap (Latin, Serif, Display, Handwriting, Arab) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Cairo:wght@400;600;700;800&family=Caveat:wght@500;700&family=Cinzel:wght@500;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Dancing+Script:wght@500;700&family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800;900&family=Lora:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Nunito:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Poppins:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,400&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- SheetJS untuk Import/Export Excel & CSV -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- JSZip untuk Export Semua ke ZIP -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <!-- jsPDF untuk Export Semua ke PDF multi-halaman -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <!-- Firebase Compat SDK (Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    canvas#editorCanvas { touch-action: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-sm sm:text-base text-slate-900 truncate">BulkGen</h1>
+          <p class="text-[10px] sm:text-xs text-slate-500 truncate">Bulk Generator</p>
+        </div>
+      </div>
+
+      <!-- Indikator Jumlah Data & Tombol Cloud -->
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="badgeStudentCount" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>3 Data</span>
+        </span>
+        <button onclick="loadProjectFromCloud()" title="Muat project tersimpan dari Cloud" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-semibold transition">
+          <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden sm:inline">Muat Cloud</span>
+        </button>
+        <button id="btnPublishCloud" onclick="saveProjectToCloud()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span>Publish</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigasi Tab -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex gap-1.5 overflow-x-auto no-scrollbar pb-2">
+      <button id="tabBtn-design" onclick="switchTab('design')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm whitespace-nowrap transition">1. Template &amp; Desain</button>
+      <button id="tabBtn-data" onclick="switchTab('data')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">2. Data Massal</button>
+      <button id="tabBtn-export" onclick="switchTab('export')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">3. Preview &amp; Export</button>
+    </div>
+  </header>
+
+  <!-- Hidden Input untuk Upload -->
+  <input id="templateUploadInput" type="file" accept="image/png,image/jpeg,image/webp,image/*" class="hidden" />
+  <input id="excelUploadInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+  <input id="rowPhotoUploadInput" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.avif" class="hidden" />
+  <input id="bulkPhotoUploadInput" type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.heic,.heif,.bmp,.gif,.avif" multiple class="hidden" />
+
+  <!-- ==================== KONTEN UTAMA ==================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+    <!-- TAB 1: TEMPLATE & DESAIN -->
+    <section id="tabPanel-design" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <!-- Kolom Kiri: Kanvas Editor -->
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button onclick="document.getElementById('templateUploadInput').click()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              + Upload Template PNG
+            </button>
+            <select id="editorPreviewSelect" onchange="state.previewIndex = Number(this.value); renderAllCanvases();" class="px-2.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50 max-w-[160px]"></select>
+          </div>
+         
+        </div>
+
+        <div class="bg-slate-200/70 rounded-2xl border border-slate-300 p-3 sm:p-5 flex items-center justify-center overflow-hidden">
+          <canvas id="editorCanvas" class="max-w-full max-h-[68vh] w-auto h-auto rounded-xl shadow-lg bg-white cursor-move"></canvas>
+        </div>
+      
+      </div>
+
+      <!-- Kolom Kanan: Layer & Inspector Tipografi -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-bold text-sm text-slate-800">Elemen &amp; Layer</h2>
+            <div class="flex gap-1.5">
+              <button onclick="addElement('text')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">+ Teks</button>
+              <button onclick="addElement('photo')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold">+ Foto</button>
+            </div>
+          </div>
+          <div id="layerList" class="flex flex-col gap-1.5 max-h-48 overflow-y-auto"></div>
+        </div>
+
+        <div id="inspectorPanel" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: DATA MASSAL -->
+    <section id="tabPanel-data" class="hidden flex flex-col gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-sm sm:text-base text-slate-800">Data Massal &amp; Kolom Dinamis</h2>
+          
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="openAddColumnModal()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-sm transition">+ Tambah Kolom</button>
+          <button onclick="downloadExcelTemplate()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Unduh Template Excel</button>
+          <button onclick="document.getElementById('excelUploadInput').click()" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm transition">Impor Excel / CSV</button>
+          <button onclick="document.getElementById('bulkPhotoUploadInput').click()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm transition">Upload Banyak Foto (Auto-Match)</button>
+          <button onclick="addStudentRow()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">+ Tambah Baris</button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Upload Massal Foto -->
+      <div id="bulkPhotoProgressWrap" class="hidden bg-white rounded-2xl border border-indigo-200 p-4 shadow-sm">
+        <div class="flex justify-between text-xs font-bold text-indigo-900 mb-1.5">
+          <span id="bulkPhotoProgressLabel">Mengunggah foto massal...</span>
+          <span id="bulkPhotoProgressPct">0%</span>
+        </div>
+        <div class="w-full h-2.5 bg-indigo-100 rounded-full overflow-hidden">
+          <div id="bulkPhotoProgressBar" class="h-full bg-indigo-600 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-left border-collapse min-w-[720px]">
+          <thead id="studentTableHead" class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase tracking-wide text-slate-500"></thead>
+          <tbody id="studentTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: PREVIEW & EXPORT -->
+    <section id="tabPanel-export" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center justify-between gap-2">
+          <button onclick="stepPreview(-1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">&larr; Sebelumnya</button>
+          <span id="exportPreviewLabel" class="text-xs sm:text-sm font-bold text-slate-700 truncate">1 / 3</span>
+          <button onclick="stepPreview(1)" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold">Berikutnya &rarr;</button>
+        </div>
+        <div class="bg-slate-200/70 rounded-2xl border border-slate-300 p-3 sm:p-5 flex items-center justify-center">
+          <canvas id="exportPreviewCanvas" class="max-w-full max-h-[68vh] w-auto h-auto rounded-xl shadow-lg bg-white"></canvas>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col gap-4">
+        <div>
+          <h2 class="font-bold text-base text-slate-800">Ekspor Massal</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Resolusi asli: <span id="exportResolution" class="font-semibold text-slate-700">1080 × 1350 px</span></p>
+        </div>
+
+        <div id="exportProgressWrap" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+            <span id="exportProgressLabel">Memproses...</span>
+            <span id="exportProgressPct">0%</span>
+          </div>
+          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="exportProgressBar" class="h-full bg-emerald-500 transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button onclick="exportSinglePNG()" class="w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-sm font-bold transition">Unduh Kartu Ini (PNG)</button>
+          <button onclick="exportAllZIP()" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition">Unduh Semua (ZIP PNG)</button>
+          <button onclick="exportAllPDF()" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition">Unduh Semua (PDF Multi-Halaman)</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast Notifikasi -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg text-center max-w-[90vw]"></div>
+
+  <!-- Modal Tambah Kolom Dinamis -->
+  <div id="addColumnModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-sm p-5">
+      <h3 class="font-bold text-base text-slate-900 mb-1">Tambah Kolom Data Baru</h3>
+      <p class="text-xs text-slate-500 mb-3">Contoh: <span class="font-semibold">NISN</span>, <span class="font-semibold">Predikat</span>, <span class="font-semibold">Tanggal</span>, <span class="font-semibold">Jabatan</span>.</p>
+      <input id="newColumnNameInput" type="text" placeholder="Nama kolom baru..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm mb-4 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeAddColumnModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Batal</button>
+        <button onclick="confirmAddColumn()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Simpan Kolom</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE & CLOUDINARY
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCjjhzACEAURiDyo6AJlkmU-rv55qDsggM",
+      authDomain: "aset-gambar.firebaseapp.com",
+      projectId: "aset-gambar",
+      storageBucket: "aset-gambar.firebasestorage.app",
+      messagingSenderId: "354919273298",
+      appId: "1:354919273298:web:bcb880580a10e43990a08b"
+    };
+    const CLOUD_NAME = "bzkdh6h1";
+    const UPLOAD_PRESET = "Hamdan-aset";
+
+    let db = null;
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.firestore();
+    } catch (e) {
+      console.warn('Firebase init error:', e);
+    }
+
+    // =========================================================================
+    // 2. KONSTANTA FONT, STATE APLIKASI & UTILITAS GAMBAR
+    // =========================================================================
+    const FONT_LIST = [
+      'Plus Jakarta Sans', 'Inter', 'Poppins', 'Montserrat', 'Roboto', 'Nunito',
+      'Playfair Display', 'Lora', 'Merriweather', 'Cormorant Garamond', 'Cinzel',
+      'Oswald', 'Bebas Neue',
+      'Great Vibes', 'Dancing Script', 'Pacifico', 'Caveat',
+      'Amiri', 'Cairo', 'Tajawal', 'Scheherazade New', 'Noto Naskh Arabic'
+    ];
+
+    const state = {
+      activeTab: 'design',
+      templateImg: null,
+      templateUrl: '',
+      templateWidth: 1080,
+      templateHeight: 1350,
+      templateName: 'Template Contoh',
+      previewIndex: 0,
+      selectedId: 'el-nama',
+      columns: ['Nama Siswa', 'Kelas', 'Capaian Ziyadah', 'Capaian Murajaah'],
+      elements: [
+        {
+          id: 'el-foto', type: 'photo', label: 'Foto Siswa', layer: 'behind',
+          x: 540, y: 460, width: 340, height: 340, shape: 'circle',
+          borderWidth: 8, borderColor: '#059669'
+        },
+        {
+          id: 'el-nama', type: 'text', label: 'Nama Siswa', bindColumn: 'Nama Siswa',
+          x: 540, y: 720, fontFamily: 'Poppins', fontSize: 52, fontWeight: '800',
+          fontStyle: 'normal', underline: false, textTransform: 'none',
+          color: '#0f172a', opacity: 1, align: 'center', letterSpacing: 0,
+          lineHeight: 1.2, maxWidth: 860, rotation: 0,
+          strokeWidth: 0, strokeColor: '#ffffff',
+          shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, shadowColor: 'rgba(0,0,0,0.35)',
+          bgEnabled: false, bgColor: '#ecfdf5', bgOpacity: 0.9, bgPadding: 14, bgRadius: 16
+        },
+        {
+          id: 'el-ziyadah', type: 'text', label: 'Capaian Ziyadah', bindColumn: 'Capaian Ziyadah',
+          x: 540, y: 890, fontFamily: 'Plus Jakarta Sans', fontSize: 34, fontWeight: '700',
+          fontStyle: 'normal', underline: false, textTransform: 'none',
+          color: '#047857', opacity: 1, align: 'center', letterSpacing: 0,
+          lineHeight: 1.3, maxWidth: 820, rotation: 0,
+          strokeWidth: 0, strokeColor: '#ffffff',
+          shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, shadowColor: 'rgba(0,0,0,0.2)',
+          bgEnabled: true, bgColor: '#ecfdf5', bgOpacity: 0.95, bgPadding: 16, bgRadius: 16
+        },
+        {
+          id: 'el-murajaah', type: 'text', label: 'Capaian Murajaah', bindColumn: 'Capaian Murajaah',
+          x: 540, y: 1020, fontFamily: 'Plus Jakarta Sans', fontSize: 30, fontWeight: '600',
+          fontStyle: 'normal', underline: false, textTransform: 'none',
+          color: '#334155', opacity: 1, align: 'center', letterSpacing: 0,
+          lineHeight: 1.3, maxWidth: 820, rotation: 0,
+          strokeWidth: 0, strokeColor: '#ffffff',
+          shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, shadowColor: 'rgba(0,0,0,0.2)',
+          bgEnabled: false, bgColor: '#f1f5f9', bgOpacity: 0.9, bgPadding: 12, bgRadius: 14
+        }
+      ],
+      students: [
+        { id: 's-1', 'Nama Siswa': 'Ahmad Fauzan', 'Kelas': '7A', 'Capaian Ziyadah': 'Juz 30 • An-Naba 1–40', 'Capaian Murajaah': 'Juz 29 • Al-Mulk 1–30', Foto: '' },
+        { id: 's-2', 'Nama Siswa': 'Siti Rahmawati', 'Kelas': '7A', 'Capaian Ziyadah': 'Juz 29 • Al-Qalam 1–52', 'Capaian Murajaah': 'Juz 30 Lengkap', Foto: '' },
+        { id: 's-3', 'Nama Siswa': 'Muhammad Rizki', 'Kelas': '7B', 'Capaian Ziyadah': 'Juz 1 • Al-Baqarah 1–74', 'Capaian Murajaah': 'Juz 30 • An-Nazi\'at', Foto: '' }
+      ]
+    };
+
+    let activeUploadRowId = null;
+    const imageCache = {};
+
+    function readFileAsDataURL(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Gagal membaca file'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function preloadImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        if (imageCache[src]) return resolve(imageCache[src]);
+        const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+        img.onload = () => { imageCache[src] = img; resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    async function uploadToCloudinary(file) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', UPLOAD_PRESET);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
+        method: 'POST',
+        body: formData
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.secure_url) throw new Error('URL gambar tidak ditemukan');
+      return data.secure_url;
+    }
+
+    function createDefaultTemplate() {
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1350;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 1080, 1350);
+      grad.addColorStop(0, '#ecfdf5');
+      grad.addColorStop(0.5, '#ffffff');
+      grad.addColorStop(1, '#f0fdfa');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1080, 1350);
+
+      // Bingkai luar
+      ctx.strokeStyle = '#059669';
+      ctx.lineWidth = 18;
+      ctx.strokeRect(36, 36, 1008, 1278);
+
+      // Header
+      ctx.fillStyle = '#047857';
+      ctx.font = 'bold 46px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LAPORAN CAPAIAN HAFALAN', 540, 150);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '600 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('Upload template PNG Anda sendiri untuk mengganti desain ini', 540, 205);
+
+      const img = new Image();
+      img.onload = () => { state.templateImg = img; renderAllCanvases(); };
+      img.src = c.toDataURL('image/png');
+    }
+
+    // =========================================================================
+    // 3. RENDER KANVAS (FOTO LAYER + TIPOGRAFI LENGKAP)
+    // =========================================================================
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function getElementDisplayText(el, student) {
+      if (!student) return '';
+      let text = el.bindColumn === '__static__'
+        ? (el.staticText || '')
+        : (student[el.bindColumn] !== undefined && student[el.bindColumn] !== '' ? String(student[el.bindColumn]) : '');
+      if (el.textTransform === 'uppercase') return text.toUpperCase();
+      if (el.textTransform === 'lowercase') return text.toLowerCase();
+      if (el.textTransform === 'capitalize') return text.replace(/\b\w/g, c => c.toUpperCase());
+      return text;
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      if (!maxWidth || maxWidth <= 0) return String(text).split('\n');
+      const lines = [];
+      for (const p of String(text).split('\n')) {
+        let current = '';
+        for (const word of p.split(' ')) {
+          const test = current ? current + ' ' + word : word;
+          if (ctx.measureText(test).width > maxWidth && current) {
+            lines.push(current);
+            current = word;
+          } else {
+            current = test;
+          }
+        }
+        if (current) lines.push(current);
+      }
+      return lines.length ? lines : [''];
+    }
+
+    async function drawPhotoElement(ctx, el, student) {
+      const halfW = el.width / 2;
+      const halfH = el.height / 2;
+      const x = el.x - halfW;
+      const y = el.y - halfH;
+      const img = (student && student.Foto) ? await preloadImage(student.Foto) : null;
+
+      ctx.save();
+      ctx.beginPath();
+      if (el.shape === 'circle') {
+        ctx.ellipse(el.x, el.y, halfW, halfH, 0, 0, Math.PI * 2);
+      } else if (el.shape === 'rounded') {
+        roundRect(ctx, x, y, el.width, el.height, Math.min(el.width, el.height) * 0.14);
+      } else {
+        ctx.rect(x, y, el.width, el.height);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+
+      ctx.save();
+      ctx.clip();
+      if (img) {
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio = el.width / el.height;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (imgRatio > boxRatio) {
+          sw = img.naturalHeight * boxRatio;
+          sx = (img.naturalWidth - sw) / 2;
+        } else {
+          sh = img.naturalWidth / boxRatio;
+          sy = (img.naturalHeight - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, el.width, el.height);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = `bold ${Math.max(18, Math.round(el.width * 0.08))}px "Plus Jakarta Sans", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('FOTO', el.x, el.y);
+      }
+      ctx.restore();
+
+      if (el.borderWidth > 0) {
+        ctx.strokeStyle = el.borderColor || '#059669';
+        ctx.lineWidth = el.borderWidth;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawTextElement(ctx, el, student) {
+      const rawText = getElementDisplayText(el, student);
+      const fontSize = el.fontSize || 36;
+      const lineHeight = fontSize * (el.lineHeight || 1.25);
+
+      ctx.save();
+      ctx.translate(el.x, el.y);
+      if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
+      ctx.globalAlpha = el.opacity !== undefined ? el.opacity : 1;
+      ctx.font = `${el.fontStyle || 'normal'} ${el.fontWeight || '700'} ${fontSize}px "${el.fontFamily}", sans-serif`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${el.letterSpacing || 0}px`;
+      ctx.textAlign = el.align || 'center';
+      ctx.textBaseline = 'middle';
+
+      const lines = wrapTextLines(ctx, rawText, el.maxWidth || 0);
+      const totalH = lines.length * lineHeight;
+      let maxLineW = 0;
+      lines.forEach(l => { const w = ctx.measureText(l).width; if (w > maxLineW) maxLineW = w; });
+
+      if (el.bgEnabled) {
+        const pad = el.bgPadding ?? 12;
+        const rad = el.bgRadius ?? 14;
+        let bgX = -maxLineW / 2 - pad;
+        if (el.align === 'left') bgX = -pad;
+        if (el.align === 'right') bgX = -maxLineW - pad;
+        ctx.save();
+        ctx.globalAlpha = (el.bgOpacity ?? 0.9) * (el.opacity ?? 1);
+        ctx.fillStyle = el.bgColor || '#ecfdf5';
+        roundRect(ctx, bgX, -totalH / 2 - pad * 0.6, maxLineW + pad * 2, totalH + pad * 1.2, rad);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (el.shadowBlur > 0 || el.shadowOffsetX !== 0 || el.shadowOffsetY !== 0) {
+        ctx.shadowColor = el.shadowColor || 'rgba(0,0,0,0.4)';
+        ctx.shadowBlur = el.shadowBlur || 0;
+        ctx.shadowOffsetX = el.shadowOffsetX || 0;
+        ctx.shadowOffsetY = el.shadowOffsetY || 0;
+      }
+
+      const startY = -totalH / 2 + lineHeight / 2;
+      lines.forEach((line, idx) => {
+        const ly = startY + idx * lineHeight;
+        if (el.strokeWidth > 0) {
+          ctx.strokeStyle = el.strokeColor || '#ffffff';
+          ctx.lineWidth = el.strokeWidth;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(line, 0, ly);
+        }
+        ctx.fillStyle = el.color || '#0f172a';
+        ctx.fillText(line, 0, ly);
+        if (el.underline) {
+          const w = ctx.measureText(line).width;
+          let ux = -w / 2;
+          if (el.align === 'left') ux = 0;
+          if (el.align === 'right') ux = -w;
+          ctx.save();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = el.color || '#0f172a';
+          ctx.lineWidth = Math.max(2, fontSize * 0.06);
+          ctx.beginPath();
+          ctx.moveTo(ux, ly + fontSize * 0.45);
+          ctx.lineTo(ux + w, ly + fontSize * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+      ctx.restore();
+    }
+
+    async function renderCanvas(canvas, student, showSelection = false) {
+      if (!canvas) return;
+      canvas.width = state.templateWidth || 1080;
+      canvas.height = state.templateHeight || 1350;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const behind = state.elements.filter(e => e.type === 'photo' && e.layer === 'behind');
+      const front = state.elements.filter(e => !(e.type === 'photo' && e.layer === 'behind'));
+
+      for (const el of behind) await drawPhotoElement(ctx, el, student);
+      if (state.templateImg) ctx.drawImage(state.templateImg, 0, 0, canvas.width, canvas.height);
+      for (const el of front) {
+        if (el.type === 'photo') await drawPhotoElement(ctx, el, student);
+        else drawTextElement(ctx, el, student);
+      }
+
+      if (showSelection && state.selectedId) {
+        const sel = state.elements.find(e => e.id === state.selectedId);
+        if (sel) {
+          ctx.save();
+          ctx.strokeStyle = '#059669';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([10, 6]);
+          if (sel.type === 'photo') {
+            ctx.strokeRect(sel.x - sel.width / 2 - 4, sel.y - sel.height / 2 - 4, sel.width + 8, sel.height + 8);
+          } else {
+            const boxW = Math.max(220, sel.maxWidth || 400);
+            const boxH = Math.max(60, (sel.fontSize || 36) * 1.6);
+            ctx.strokeRect(sel.x - boxW / 2, sel.y - boxH / 2, boxW, boxH);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
+    function renderAllCanvases() {
+      const s = state.students[state.previewIndex] || state.students[0];
+      const editorCanvas = document.getElementById('editorCanvas');
+      if (editorCanvas) renderCanvas(editorCanvas, s, true);
+      const exportCanvas = document.getElementById('exportPreviewCanvas');
+      if (exportCanvas) renderCanvas(exportCanvas, s, false);
+      const lbl = document.getElementById('exportPreviewLabel');
+      if (lbl && s) {
+        const primary = getPrimaryCol();
+        lbl.textContent = `${state.previewIndex + 1} / ${state.students.length} — ${s[primary] || ''}`;
+      }
+    }
+
+    // =========================================================================
+    // 4. INTERAKSI KANVAS (DRAG & DROP + PINCH-TO-ZOOM 2 JARI)
+    // =========================================================================
+    function getCanvasPoint(canvas, clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * canvas.width,
+        y: ((clientY - rect.top) / rect.height) * canvas.height
+      };
+    }
+
+    function hitTestElement(el, pt) {
+      if (el.type === 'photo') {
+        return Math.abs(pt.x - el.x) <= el.width / 2 && Math.abs(pt.y - el.y) <= el.height / 2;
+      }
+      const boxW = Math.max(220, el.maxWidth || 400);
+      const boxH = Math.max(60, (el.fontSize || 36) * 1.8);
+      return Math.abs(pt.x - el.x) <= boxW / 2 && Math.abs(pt.y - el.y) <= boxH / 2;
+    }
+
+    function setupCanvasInteractions() {
+      const canvas = document.getElementById('editorCanvas');
+      if (!canvas) return;
+      let dragging = false;
+      let dragOffsetX = 0, dragOffsetY = 0;
+      let pinchStartDist = 0, pinchStartW = 0, pinchStartH = 0, pinchStartFont = 0;
+
+      function getTouchDist(t1, t2) {
+        return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+      }
+
+      function onStart(clientX, clientY) {
+        const pt = getCanvasPoint(canvas, clientX, clientY);
+        const list = [...state.elements].reverse();
+        const hit = list.find(el => hitTestElement(el, pt));
+        if (hit) {
+          state.selectedId = hit.id;
+          dragging = true;
+          dragOffsetX = hit.x - pt.x;
+          dragOffsetY = hit.y - pt.y;
+          renderLayerList();
+          renderInspector();
+          renderAllCanvases();
+        }
+      }
+
+      function onMove(clientX, clientY) {
+        if (!dragging || !state.selectedId) return;
+        const el = state.elements.find(e => e.id === state.selectedId);
+        if (!el) return;
+        const pt = getCanvasPoint(canvas, clientX, clientY);
+        el.x = Math.round(pt.x + dragOffsetX);
+        el.y = Math.round(pt.y + dragOffsetY);
+        const ix = document.getElementById('insp-x');
+        const iy = document.getElementById('insp-y');
+        if (ix) ix.value = el.x;
+        if (iy) iy.value = el.y;
+        renderAllCanvases();
+      }
+
+      function onEnd() { dragging = false; }
+
+      canvas.addEventListener('mousedown', e => onStart(e.clientX, e.clientY));
+      window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onEnd);
+
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 2 && state.selectedId) {
+          e.preventDefault();
+          dragging = false;
+          const el = state.elements.find(x => x.id === state.selectedId);
+          if (!el) return;
+          pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+          pinchStartW = el.width || 300;
+          pinchStartH = el.height || 300;
+          pinchStartFont = el.fontSize || 36;
+          return;
+        }
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && pinchStartDist > 0 && state.selectedId) {
+          e.preventDefault();
+          const el = state.elements.find(x => x.id === state.selectedId);
+          if (!el) return;
+          const scale = getTouchDist(e.touches[0], e.touches[1]) / pinchStartDist;
+          if (el.type === 'photo') {
+            el.width = Math.max(60, Math.round(pinchStartW * scale));
+            el.height = Math.max(60, Math.round(pinchStartH * scale));
+            const iw = document.getElementById('insp-w');
+            const ih = document.getElementById('insp-h');
+            if (iw) iw.value = el.width;
+            if (ih) ih.value = el.height;
+          } else {
+            el.fontSize = Math.max(12, Math.min(200, Math.round(pinchStartFont * scale)));
+            const ifs = document.getElementById('insp-fs');
+            if (ifs) ifs.value = el.fontSize;
+          }
+          renderAllCanvases();
+          return;
+        }
+        if (e.touches.length === 1) {
+          e.preventDefault();
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('touchend', e => {
+        if (e.touches.length < 2) pinchStartDist = 0;
+        if (e.touches.length === 0) onEnd();
+      });
+    }
+
+    // =========================================================================
+    // 5. LAYER LIST & INSPECTOR TIPOGRAFI
+    // =========================================================================
+    function addElement(type) {
+      const id = 'el-' + Date.now();
+      if (type === 'photo') {
+        state.elements.push({
+          id, type: 'photo', label: 'Foto Baru', layer: 'behind',
+          x: Math.round(state.templateWidth / 2), y: Math.round(state.templateHeight / 2),
+          width: 300, height: 300, shape: 'circle', borderWidth: 6, borderColor: '#059669'
+        });
+      } else {
+        state.elements.push({
+          id, type: 'text', label: 'Teks Baru', bindColumn: getPrimaryCol(),
+          x: Math.round(state.templateWidth / 2), y: Math.round(state.templateHeight / 2),
+          fontFamily: 'Poppins', fontSize: 40, fontWeight: '700',
+          fontStyle: 'normal', underline: false, textTransform: 'none',
+          color: '#0f172a', opacity: 1, align: 'center', letterSpacing: 0,
+          lineHeight: 1.25, maxWidth: 800, rotation: 0,
+          strokeWidth: 0, strokeColor: '#ffffff',
+          shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, shadowColor: 'rgba(0,0,0,0.35)',
+          bgEnabled: false, bgColor: '#ecfdf5', bgOpacity: 0.9, bgPadding: 12, bgRadius: 14
+        });
+      }
+      state.selectedId = id;
+      renderLayerList(); renderInspector(); renderAllCanvases();
+    }
+
+    function deleteElement(id) {
+      state.elements = state.elements.filter(e => e.id !== id);
+      if (state.selectedId === id) state.selectedId = state.elements[0]?.id || null;
+      renderLayerList(); renderInspector(); renderAllCanvases();
+    }
+
+    function renderLayerList() {
+      const wrap = document.getElementById('layerList');
+      wrap.innerHTML = state.elements.map(el => {
+        const active = el.id === state.selectedId;
+        const badge = el.type === 'photo' ? (el.layer === 'behind' ? 'Belakang' : 'Depan') : 'Teks';
+        return `
+          <div onclick="state.selectedId='${el.id}'; renderLayerList(); renderInspector(); renderAllCanvases();"
+               class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border cursor-pointer transition ${
+                 active ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+               }">
+            <span class="text-xs font-bold truncate">${escapeHtml(el.label || el.bindColumn || 'Elemen')}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-white border border-slate-200 font-semibold">${badge}</span>
+              <button onclick="event.stopPropagation(); deleteElement('${el.id}');" class="text-rose-500 hover:text-rose-700 font-bold text-sm leading-none">&times;</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateProp(key, value) {
+      const el = state.elements.find(e => e.id === state.selectedId);
+      if (!el) return;
+      el[key] = value;
+      if (key === 'bindColumn' && value !== '__static__') el.label = value;
+      renderLayerList();
+      renderAllCanvases();
+    }
+
+    function renderInspector() {
+      const panel = document.getElementById('inspectorPanel');
+      const el = state.elements.find(e => e.id === state.selectedId);
+      if (!el) {
+        panel.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Pilih elemen untuk mengatur properti.</p>';
+        return;
+      }
+
+      if (el.type === 'photo') {
+        panel.innerHTML = `
+          <h3 class="font-bold text-sm text-slate-800 mb-3">Pengaturan Foto</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div><label class="text-slate-500 font-semibold">Posisi X</label><input id="insp-x" type="number" value="${el.x}" onchange="updateProp('x', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+            <div><label class="text-slate-500 font-semibold">Posisi Y</label><input id="insp-y" type="number" value="${el.y}" onchange="updateProp('y', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+            <div><label class="text-slate-500 font-semibold">Lebar (px)</label><input id="insp-w" type="number" value="${el.width}" onchange="updateProp('width', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+            <div><label class="text-slate-500 font-semibold">Tinggi (px)</label><input id="insp-h" type="number" value="${el.height}" onchange="updateProp('height', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+            <div class="col-span-2"><label class="text-slate-500 font-semibold">Layer Foto</label>
+              <select onchange="updateProp('layer', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                <option value="behind" ${el.layer==='behind'?'selected':''}>Di Bawah Template (Frame Berlubang)</option>
+                <option value="front" ${el.layer==='front'?'selected':''}>Di Atas Template</option>
+              </select>
+            </div>
+            <div><label class="text-slate-500 font-semibold">Bentuk</label>
+              <select onchange="updateProp('shape', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                <option value="circle" ${el.shape==='circle'?'selected':''}>Lingkaran</option>
+                <option value="rounded" ${el.shape==='rounded'?'selected':''}>Sudut Tumpul</option>
+                <option value="rect" ${el.shape==='rect'?'selected':''}>Kotak</option>
+              </select>
+            </div>
+            <div><label class="text-slate-500 font-semibold">Border (px)</label><input type="number" value="${el.borderWidth||0}" onchange="updateProp('borderWidth', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+            <div class="col-span-2"><label class="text-slate-500 font-semibold">Warna Border</label><input type="color" value="${el.borderColor||'#059669'}" onchange="updateProp('borderColor', this.value)" class="w-full mt-1 h-9 rounded-lg border border-slate-200 cursor-pointer" /></div>
+          </div>`;
+        return;
+      }
+
+      const colOptions = state.columns.map(c => `<option value="${escapeHtml(c)}" ${el.bindColumn===c?'selected':''}>${escapeHtml(c)}</option>`).join('');
+      const fontOptions = FONT_LIST.map(f => `<option value="${f}" ${el.fontFamily===f?'selected':''}>${f}</option>`).join('');
+
+      panel.innerHTML = `
+        <h3 class="font-bold text-sm text-slate-800 mb-3">Tipografi &amp; Desain Teks</h3>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="col-span-2"><label class="text-slate-500 font-semibold">Hubungkan Data</label>
+            <select onchange="updateProp('bindColumn', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              ${colOptions}
+              <option value="__static__" ${el.bindColumn==='__static__'?'selected':''}>Teks Statis (Tetap)</option>
+            </select>
+          </div>
+          ${el.bindColumn==='__static__' ? `<div class="col-span-2"><label class="text-slate-500 font-semibold">Isi Teks Statis</label><input type="text" value="${escapeHtml(el.staticText||'')}" oninput="updateProp('staticText', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>` : ''}
+          <div><label class="text-slate-500 font-semibold">Posisi X</label><input id="insp-x" type="number" value="${el.x}" onchange="updateProp('x', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Posisi Y</label><input id="insp-y" type="number" value="${el.y}" onchange="updateProp('y', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div class="col-span-2"><label class="text-slate-500 font-semibold">Font Family</label>
+            <select onchange="updateProp('fontFamily', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">${fontOptions}</select>
+          </div>
+          <div><label class="text-slate-500 font-semibold">Ukuran (px)</label><input id="insp-fs" type="number" value="${el.fontSize||36}" onchange="updateProp('fontSize', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Ketebalan</label>
+            <select onchange="updateProp('fontWeight', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              ${['300','400','500','600','700','800','900'].map(w => `<option value="${w}" ${String(el.fontWeight)===w?'selected':''}>${w}</option>`).join('')}
+            </select>
+          </div>
+          <div><label class="text-slate-500 font-semibold">Warna Teks</label><input type="color" value="${el.color||'#0f172a'}" onchange="updateProp('color', this.value)" class="w-full mt-1 h-9 rounded-lg border border-slate-200 cursor-pointer" /></div>
+          <div><label class="text-slate-500 font-semibold">Perataan</label>
+            <select onchange="updateProp('align', this.value)" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+              <option value="left" ${el.align==='left'?'selected':''}>Kiri</option>
+              <option value="center" ${el.align==='center'?'selected':''}>Tengah</option>
+              <option value="right" ${el.align==='right'?'selected':''}>Kanan</option>
+            </select>
+          </div>
+          <div><label class="text-slate-500 font-semibold">Letter Spacing</label><input type="number" value="${el.letterSpacing||0}" onchange="updateProp('letterSpacing', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Line Height</label><input type="number" step="0.1" value="${el.lineHeight||1.25}" onchange="updateProp('lineHeight', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Max Width (px)</label><input type="number" value="${el.maxWidth||0}" onchange="updateProp('maxWidth', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Rotasi (°)</label><input type="number" value="${el.rotation||0}" onchange="updateProp('rotation', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div class="col-span-2 flex items-center gap-3 pt-1">
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" ${el.fontStyle==='italic'?'checked':''} onchange="updateProp('fontStyle', this.checked?'italic':'normal')" /> Italic</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" ${el.underline?'checked':''} onchange="updateProp('underline', this.checked)" /> Underline</label>
+            <label class="inline-flex items-center gap-1.5"><input type="checkbox" ${el.bgEnabled?'checked':''} onchange="updateProp('bgEnabled', this.checked); renderInspector();" /> Badge BG</label>
+          </div>
+          ${el.bgEnabled ? `
+            <div><label class="text-slate-500 font-semibold">Warna BG</label><input type="color" value="${el.bgColor||'#ecfdf5'}" onchange="updateProp('bgColor', this.value)" class="w-full mt-1 h-8 rounded-lg border border-slate-200" /></div>
+            <div><label class="text-slate-500 font-semibold">Padding BG</label><input type="number" value="${el.bgPadding??12}" onchange="updateProp('bgPadding', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          ` : ''}
+          <div><label class="text-slate-500 font-semibold">Stroke (px)</label><input type="number" value="${el.strokeWidth||0}" onchange="updateProp('strokeWidth', Number(this.value))" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-slate-200" /></div>
+          <div><label class="text-slate-500 font-semibold">Warna Stroke</label><input type="color" value="${el.strokeColor||'#ffffff'}" onchange="updateProp('strokeColor', this.value)" class="w-full mt-1 h-8 rounded-lg border border-slate-200" /></div>
+        </div>`;
+    }
+
+    // =========================================================================
+    // 6. TABEL DATA DINAMIS, KELOLA KOLOM & EXCEL
+    // =========================================================================
+    function getPrimaryCol() {
+      return state.columns[0] || 'Nama Siswa';
+    }
+
+    function openAddColumnModal() {
+      const inp = document.getElementById('newColumnNameInput');
+      inp.value = '';
+      document.getElementById('addColumnModal').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function closeAddColumnModal() {
+      document.getElementById('addColumnModal').classList.add('hidden');
+    }
+
+    function confirmAddColumn() {
+      const inp = document.getElementById('newColumnNameInput');
+      const name = (inp.value || '').trim();
+      if (!name) return showToast('Nama kolom tidak boleh kosong.');
+      if (state.columns.includes(name) || name.toLowerCase() === 'foto') {
+        return showToast(`Kolom "${name}" sudah ada.`);
+      }
+      state.columns.push(name);
+      state.students.forEach(s => { if (s[name] === undefined) s[name] = ''; });
+      closeAddColumnModal();
+      renderStudentTable();
+      renderInspector();
+      showToast(`Kolom "${name}" berhasil ditambahkan!`);
+    }
+
+    function deleteColumn(colName) {
+      if (state.columns.length <= 1) return showToast('Minimal harus ada 1 kolom data.');
+      state.columns = state.columns.filter(c => c !== colName);
+      renderStudentTable();
+      renderInspector();
+      renderAllCanvases();
+      showToast(`Kolom "${colName}" dihapus.`);
+    }
+
+    function renderStudentTable() {
+      const thead = document.getElementById('studentTableHead');
+      thead.innerHTML = `
+        <tr>
+          <th class="p-3 w-10">#</th>
+          ${state.columns.map((col, idx) => `
+            <th class="p-3 min-w-[140px]">
+              <div class="flex items-center justify-between gap-1">
+                <span class="truncate">${escapeHtml(col)}</span>
+                ${state.columns.length > 1 && idx > 0
+                  ? `<button onclick="deleteColumn('${escapeHtml(col).replace(/'/g, "\\'")}')" title="Hapus kolom ${escapeHtml(col)}" class="text-rose-400 hover:text-rose-600 font-bold text-sm leading-none px-1">&times;</button>`
+                  : ''}
+              </div>
+            </th>
+          `).join('')}
+          <th class="p-3 w-40">Foto (Cloudinary)</th>
+          <th class="p-3 w-14 text-center">Aksi</th>
+        </tr>`;
+
+      const tbody = document.getElementById('studentTableBody');
+      tbody.innerHTML = state.students.map((s, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3 text-slate-400 font-semibold">${idx + 1}</td>
+          ${state.columns.map(col => `
+            <td class="p-2">
+              <input value="${escapeHtml(s[col] || '')}"
+                     onchange="updateStudent('${s.id}','${escapeHtml(col).replace(/'/g, "\\'")}',this.value)"
+                     class="w-full px-2 py-1.5 rounded-lg border border-slate-200 text-xs" />
+            </td>
+          `).join('')}
+          <td class="p-2">
+            <div class="flex items-center gap-2">
+              ${s.Foto ? `<img src="${s.Foto}" class="w-8 h-8 rounded-full object-cover border border-slate-300 shrink-0" />` : `<div class="w-8 h-8 rounded-full bg-slate-200 shrink-0"></div>`}
+              <button onclick="activeUploadRowId='${s.id}'; document.getElementById('rowPhotoUploadInput').click();" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[11px] font-bold">Upload</button>
+            </div>
+          </td>
+          <td class="p-2 text-center"><button onclick="deleteStudent('${s.id}')" class="text-rose-500 hover:text-rose-700 font-bold text-base">&times;</button></td>
+        </tr>`).join('');
+    }
+
+    function updateStudent(id, col, val) {
+      const s = state.students.find(x => x.id === id);
+      if (s) { s[col] = val; refreshStudentDropdowns(); renderAllCanvases(); }
+    }
+
+    function addStudentRow() {
+      const row = { id: 's-' + Date.now(), Foto: '' };
+      state.columns.forEach((col, i) => { row[col] = i === 0 ? 'Data Baru' : ''; });
+      state.students.push(row);
+      renderStudentTable(); refreshStudentDropdowns(); updateBadges(); renderAllCanvases();
+    }
+
+    function deleteStudent(id) {
+      state.students = state.students.filter(s => s.id !== id);
+      if (state.previewIndex >= state.students.length) state.previewIndex = Math.max(0, state.students.length - 1);
+      renderStudentTable(); refreshStudentDropdowns(); updateBadges(); renderAllCanvases();
+    }
+
+    function downloadExcelTemplate() {
+      const ws = XLSX.utils.json_to_sheet(state.students.map(s => {
+        const obj = {};
+        state.columns.forEach(col => { obj[col] = s[col] || ''; });
+        obj['Foto'] = s.Foto || '';
+        return obj;
+      }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Data_Bulk');
+      XLSX.writeFile(wb, 'Template_BulkGen.xlsx');
+    }
+
+    function handleExcelImport(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+        if (!rows.length) return showToast('File Excel kosong.');
+
+        const detectedCols = Object.keys(rows[0]).filter(k => k.trim() && k.toLowerCase() !== 'foto');
+        if (detectedCols.length) state.columns = detectedCols;
+
+        state.students = rows.map((r, i) => {
+          const obj = { id: 's-' + Date.now() + '-' + i, Foto: r['Foto'] || r['foto'] || '' };
+          state.columns.forEach(col => { obj[col] = r[col] !== undefined ? String(r[col]) : ''; });
+          return obj;
+        });
+        state.previewIndex = 0;
+        renderStudentTable(); refreshStudentDropdowns(); renderInspector(); updateBadges(); renderAllCanvases();
+        showToast(`Berhasil mengimpor ${state.students.length} baris & ${state.columns.length} kolom!`);
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    }
+
+    // =========================================================================
+    // 7. EXPORT PNG, ZIP, PDF
+    // =========================================================================
+    function sanitize(n) { return (n || 'kartu').toString().trim().replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/\s+/g, '_') || 'kartu'; }
+    function stepPreview(d) {
+      if (!state.students.length) return;
+      state.previewIndex = (state.previewIndex + d + state.students.length) % state.students.length;
+      document.getElementById('editorPreviewSelect').value = state.previewIndex;
+      renderAllCanvases();
+    }
+
+    async function exportSinglePNG() {
+      const s = state.students[state.previewIndex];
+      if (!s) return;
+      const primary = getPrimaryCol();
+      const off = document.createElement('canvas');
+      await renderCanvas(off, s, false);
+      const a = document.createElement('a');
+      a.href = off.toDataURL('image/png');
+      a.download = `Kartu_${sanitize(s[primary] || s['Nama Siswa'])}.png`;
+      a.click();
+    }
+
+    async function exportAllZIP() {
+      if (!state.students.length) return;
+      const primary = getPrimaryCol();
+      const zip = new JSZip();
+      const off = document.createElement('canvas');
+      const wrap = document.getElementById('exportProgressWrap');
+      wrap.classList.remove('hidden');
+      for (let i = 0; i < state.students.length; i++) {
+        const s = state.students[i];
+        await renderCanvas(off, s, false);
+        const blob = await new Promise(r => off.toBlob(r, 'image/png'));
+        zip.file(`${String(i + 1).padStart(2, '0')}_${sanitize(s[primary] || s['Nama Siswa'])}.png`, blob);
+        const pct = Math.round(((i + 1) / state.students.length) * 100);
+        document.getElementById('exportProgressPct').textContent = `${pct}%`;
+        document.getElementById('exportProgressBar').style.width = `${pct}%`;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(await zip.generateAsync({ type: 'blob' }));
+      a.download = `BulkGen_${state.students.length}_Kartu.zip`;
+      a.click();
+      setTimeout(() => wrap.classList.add('hidden'), 1200);
+      showToast('ZIP berhasil diunduh!');
+    }
+
+    async function exportAllPDF() {
+      if (!state.students.length) return;
+      const { jsPDF } = window.jspdf;
+      const orient = state.templateWidth >= state.templateHeight ? 'l' : 'p';
+      const pdf = new jsPDF({ orientation: orient, unit: 'px', format: [state.templateWidth, state.templateHeight] });
+      const off = document.createElement('canvas');
+      const wrap = document.getElementById('exportProgressWrap');
+      wrap.classList.remove('hidden');
+      for (let i = 0; i < state.students.length; i++) {
+        await renderCanvas(off, state.students[i], false);
+        if (i > 0) pdf.addPage([state.templateWidth, state.templateHeight], orient);
+        pdf.addImage(off.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, state.templateWidth, state.templateHeight);
+        const pct = Math.round(((i + 1) / state.students.length) * 100);
+        document.getElementById('exportProgressPct').textContent = `${pct}%`;
+        document.getElementById('exportProgressBar').style.width = `${pct}%`;
+      }
+      pdf.save(`BulkGen_${state.students.length}_Kartu.pdf`);
+      setTimeout(() => wrap.classList.add('hidden'), 1200);
+      showToast('PDF berhasil diunduh!');
+    }
+
+    // =========================================================================
+    // 8. CLOUD SYNC (FIREBASE FIRESTORE - 1 DOKUMEN JSON TUNGGAL)
+    // =========================================================================
+    async function saveProjectToCloud() {
+      if (!db) return showToast('Firebase Firestore belum siap.');
+      if (!state.templateUrl) return showToast('Unggah Template PNG terlebih dahulu agar tersimpan di Cloud.');
+      const btn = document.getElementById('btnPublishCloud');
+      const oldText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<span>Menyimpan...</span>';
+      try {
+        const cleanStudents = state.students.map(s => ({ ...s, Foto: (s.Foto && !s.Foto.startsWith('data:')) ? s.Foto : '' }));
+        await db.collection('projects').doc('hafalan_aktif').set({
+          templateUrl: state.templateUrl,
+          templateWidth: state.templateWidth,
+          templateHeight: state.templateHeight,
+          templateName: state.templateName,
+          columns: state.columns,
+          elements: state.elements,
+          students: cleanStudents,
+          updatedAt: new Date().toISOString()
+        });
+        showToast('Project berhasil dipublish ke Portal!');
+      } catch (err) {
+        showToast('Gagal menyimpan ke Firestore: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = oldText;
+      }
+    }
+
+    async function loadProjectFromCloud() {
+      if (!db) return showToast('Firebase Firestore belum siap.');
+      showToast('Memuat project dari Cloud...');
+      try {
+        const doc = await db.collection('projects').doc('hafalan_aktif').get();
+        if (!doc.exists) return showToast('Belum ada project di Cloud.');
+        const data = doc.data();
+        state.templateUrl = data.templateUrl || '';
+        state.templateWidth = data.templateWidth || 1080;
+        state.templateHeight = data.templateHeight || 1350;
+        state.templateName = data.templateName || 'Template Cloud';
+        if (Array.isArray(data.columns) && data.columns.length) state.columns = data.columns;
+        if (Array.isArray(data.elements) && data.elements.length) state.elements = data.elements;
+        if (Array.isArray(data.students) && data.students.length) state.students = data.students;
+        state.previewIndex = 0;
+        if (state.templateUrl) {
+          const img = await preloadImage(state.templateUrl);
+          if (img) state.templateImg = img;
+        }
+        document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${state.templateName})`;
+        document.getElementById('exportResolution').textContent = `${state.templateWidth} × ${state.templateHeight} px`;
+        renderStudentTable(); refreshStudentDropdowns(); renderLayerList(); renderInspector(); updateBadges(); renderAllCanvases();
+        showToast(`Berhasil memuat ${state.students.length} data dari Cloud!`);
+      } catch (err) {
+        showToast('Gagal memuat dari Firestore: ' + err.message);
+      }
+    }
+
+    // =========================================================================
+    // 9. UTILITAS, UPLOAD MASSAL (FUZZY MATCH) & INISIALISASI
+    // =========================================================================
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['design', 'data', 'export'].forEach(t => {
+        document.getElementById(`tabPanel-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`tabBtn-${t}`).className = t === tab
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm whitespace-nowrap transition'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition';
+      });
+      if (tab !== 'data') renderAllCanvases();
+    }
+
+    function refreshStudentDropdowns() {
+      const primary = getPrimaryCol();
+      const sel = document.getElementById('editorPreviewSelect');
+      sel.innerHTML = state.students.map((s, i) => `<option value="${i}" ${i===state.previewIndex?'selected':''}>${i+1}. ${escapeHtml(s[primary]||s['Nama Siswa']||'Data')}</option>`).join('');
+    }
+
+    function updateBadges() {
+      document.getElementById('badgeStudentCount').querySelector('span:last-child').textContent = `${state.students.length} Data`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function normalizeMatchName(str) {
+      return String(str || '').toLowerCase().replace(/\.[^/.]+$/, '').replace(/[^a-z0-9]/g, '');
+    }
+
+    function levenshteinDistance(a, b) {
+      const m = a.length, n = b.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function findBestMatchingStudent(normFile) {
+      if (!normFile) return null;
+      const primary = getPrimaryCol();
+      let bestStudent = null, bestScore = 0;
+      for (const s of state.students) {
+        const normStudent = normalizeMatchName(s[primary] || s['Nama Siswa']);
+        if (!normStudent) continue;
+        if (normFile === normStudent) return s;
+        let score = (normFile.includes(normStudent) || normStudent.includes(normFile))
+          ? 0.9
+          : 1 - (levenshteinDistance(normFile, normStudent) / Math.max(normFile.length, normStudent.length));
+        if (score > bestScore) { bestScore = score; bestStudent = s; }
+      }
+      return bestScore >= 0.7 ? bestStudent : null;
+    }
+
+    async function handleBulkPhotoUpload(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!files.length) return;
+      if (!state.students.length) return showToast('Tambahkan atau impor data terlebih dahulu.');
+
+      const wrap = document.getElementById('bulkPhotoProgressWrap');
+      const label = document.getElementById('bulkPhotoProgressLabel');
+      const pctEl = document.getElementById('bulkPhotoProgressPct');
+      const bar = document.getElementById('bulkPhotoProgressBar');
+      wrap.classList.remove('hidden');
+
+      let matchedCount = 0, skippedCount = 0;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const normFile = normalizeMatchName(file.name);
+        const pct = Math.round(((i + 1) / files.length) * 100);
+        label.textContent = `Memproses ${i + 1}/${files.length}: ${file.name}`;
+        pctEl.textContent = `${pct}%`;
+        bar.style.width = `${pct}%`;
+
+        const student = findBestMatchingStudent(normFile);
+        if (!student) { skippedCount++; continue; }
+        try {
+          const url = await uploadToCloudinary(file);
+          student.Foto = url;
+          await preloadImage(url);
+          matchedCount++;
+        } catch (err) {
+          console.error('Gagal upload bulk foto:', file.name, err);
+          skippedCount++;
+        }
+      }
+      renderStudentTable();
+      renderAllCanvases();
+      setTimeout(() => wrap.classList.add('hidden'), 1800);
+      showToast(`Selesai! ${matchedCount} foto cocok & tersimpan di Cloudinary${skippedCount ? `, ${skippedCount} dilewati` : ''}.`);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      createDefaultTemplate();
+      renderLayerList();
+      renderInspector();
+      renderStudentTable();
+      refreshStudentDropdowns();
+      updateBadges();
+      setupCanvasInteractions();
+      renderAllCanvases();
+
+      document.getElementById('templateUploadInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        showToast('Memuat template flyer...');
+        try {
+          const localDataUrl = await readFileAsDataURL(file);
+          const localImg = await preloadImage(localDataUrl);
+          if (localImg) {
+            state.templateImg = localImg;
+            state.templateWidth = localImg.naturalWidth;
+            state.templateHeight = localImg.naturalHeight;
+            state.templateName = file.name;
+            document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Lokal)`;
+            document.getElementById('exportResolution').textContent = `${state.templateWidth} × ${state.templateHeight} px`;
+            renderAllCanvases();
+          }
+        } catch (localErr) {
+          showToast('Gagal membaca file gambar: ' + localErr.message);
+          e.target.value = '';
+          return;
+        }
+        try {
+          showToast('Menyimpan template ke Cloudinary...');
+          const url = await uploadToCloudinary(file);
+          const cloudImg = await preloadImage(url);
+          if (cloudImg) {
+            state.templateImg = cloudImg;
+            state.templateUrl = url;
+            document.getElementById('templateInfoText').textContent = `Ukuran asli: ${state.templateWidth} × ${state.templateHeight} px (${file.name} • Cloud)`;
+            renderAllCanvases();
+            showToast('Template berhasil tersimpan di Cloudinary!');
+          }
+        } catch (err) {
+          showToast('Tampil lokal berhasil, namun gagal ke Cloudinary: ' + err.message);
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('excelUploadInput').addEventListener('change', handleExcelImport);
+
+      document.getElementById('rowPhotoUploadInput').addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file || !activeUploadRowId) return;
+        const s = state.students.find(x => x.id === activeUploadRowId);
+        if (!s) return;
+        const primary = getPrimaryCol();
+        showToast(`Mengunggah foto ${s[primary] || 'data'}...`);
+        try {
+          const url = await uploadToCloudinary(file);
+          s.Foto = url;
+          await preloadImage(url);
+          renderStudentTable();
+          renderAllCanvases();
+          showToast(`Foto ${s[primary] || 'data'} tersimpan di Cloudinary!`);
+        } catch (err) {
+          showToast('Upload foto gagal: ' + err.message);
+        }
+        e.target.value = '';
+      });
+
+      document.getElementById('bulkPhotoUploadInput').addEventListener('change', handleBulkPhotoUpload);
+    });
+  </script>
+</body>
+</html>

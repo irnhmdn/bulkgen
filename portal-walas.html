@@ -1,0 +1,414 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Unduh — BulkGen</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts sama dengan Admin agar tampilan identik -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Cairo:wght@400;600;700;800&family=Caveat:wght@500;700&family=Cinzel:wght@500;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Dancing+Script:wght@500;700&family=Great+Vibes&family=Inter:wght@300;400;500;600;700;800;900&family=Lora:ital,wght@0,400;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Montserrat:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,400&family=Noto+Naskh+Arabic:wght@400;600;700&family=Nunito:wght@400;600;700;800;900&family=Oswald:wght@400;600;700&family=Pacifico&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Poppins:ital,wght@0,300;0,400;0,600;0,700;0,800;0,900;1,400&family=Roboto:ital,wght@0,300;0,400;0,500;0,700;0,900;1,400&family=Scheherazade+New:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    body { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; background: #f8fafc; color: #0f172a; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-extrabold text-base sm:text-lg text-slate-900 truncate">Portal Unduh - BulkGen</h1>
+          <p id="subtitleInfo" class="text-[11px] sm:text-xs text-slate-500 truncate">Memuat data dari Cloud...</p>
+        </div>
+      </div>
+
+      <button id="btnDownloadZip" onclick="downloadFilteredZIP()" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition shrink-0">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+        </svg>
+        <span>Unduh Semua (ZIP)</span>
+      </button>
+    </div>
+
+    <!-- Filter Kelas -->
+    <div class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center justify-between gap-2">
+      <div id="classFilterWrap" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+      <span id="countBadge" class="text-[11px] font-bold text-slate-500 shrink-0">0 data</span>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5">
+    <div id="loadingBox" class="py-20 text-center text-slate-500 text-sm font-semibold">
+      Sedang memuat kartu dari Cloud...
+    </div>
+
+    <div id="zipProgressWrap" class="hidden mb-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <div class="flex justify-between text-xs font-bold text-slate-700 mb-1.5">
+        <span id="zipProgressLabel">Menyiapkan ZIP...</span>
+        <span id="zipProgressPct">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+        <div id="zipProgressBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 0%"></div>
+      </div>
+    </div>
+
+    <div class="sm:hidden mb-4">
+      <button onclick="downloadFilteredZIP()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm">
+        Unduh Semua (ZIP)
+      </button>
+    </div>
+
+    <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+  </main>
+
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg"></div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCjjhzACEAURiDyo6AJlkmU-rv55qDsggM",
+      authDomain: "aset-gambar.firebaseapp.com",
+      projectId: "aset-gambar",
+      storageBucket: "aset-gambar.firebasestorage.app",
+      messagingSenderId: "354919273298",
+      appId: "1:354919273298:web:bcb880580a10e43990a08b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    let project = null;
+    let templateImg = null;
+    let activeClass = 'Semua';
+    const imageCache = {};
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function preloadImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        if (imageCache[src]) return resolve(imageCache[src]);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { imageCache[src] = img; resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function getElementDisplayText(el, student) {
+      let text = el.bindColumn === '__static__'
+        ? (el.staticText || '')
+        : (student[el.bindColumn] !== undefined && student[el.bindColumn] !== '' ? String(student[el.bindColumn]) : '');
+      if (el.textTransform === 'uppercase') return text.toUpperCase();
+      if (el.textTransform === 'lowercase') return text.toLowerCase();
+      if (el.textTransform === 'capitalize') return text.replace(/\b\w/g, c => c.toUpperCase());
+      return text;
+    }
+
+    function wrapTextLines(ctx, text, maxWidth) {
+      if (!maxWidth || maxWidth <= 0) return text.split('\n');
+      const lines = [];
+      for (const p of text.split('\n')) {
+        let current = '';
+        for (const word of p.split(' ')) {
+          const test = current ? current + ' ' + word : word;
+          if (ctx.measureText(test).width > maxWidth && current) { lines.push(current); current = word; }
+          else { current = test; }
+        }
+        if (current) lines.push(current);
+      }
+      return lines.length ? lines : [''];
+    }
+
+    async function drawPhotoElement(ctx, el, student) {
+      const halfW = el.width / 2, halfH = el.height / 2;
+      const x = el.x - halfW, y = el.y - halfH;
+      const img = student.Foto ? await preloadImage(student.Foto) : null;
+      ctx.save();
+      ctx.beginPath();
+      if (el.shape === 'circle') ctx.ellipse(el.x, el.y, halfW, halfH, 0, 0, Math.PI * 2);
+      else if (el.shape === 'rounded') roundRect(ctx, x, y, el.width, el.height, Math.min(el.width, el.height) * 0.14);
+      else ctx.rect(x, y, el.width, el.height);
+      ctx.closePath();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      if (img) {
+        const imgRatio = img.naturalWidth / img.naturalHeight;
+        const boxRatio = el.width / el.height;
+        let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+        if (imgRatio > boxRatio) { sw = img.naturalHeight * boxRatio; sx = (img.naturalWidth - sw) / 2; }
+        else { sh = img.naturalWidth / boxRatio; sy = (img.naturalHeight - sh) / 2; }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, el.width, el.height);
+      }
+      ctx.restore();
+      if (el.borderWidth > 0) {
+        ctx.strokeStyle = el.borderColor || '#059669';
+        ctx.lineWidth = el.borderWidth;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawTextElement(ctx, el, student) {
+      const rawText = getElementDisplayText(el, student);
+      const fontSize = el.fontSize || 36;
+      const lineHeight = fontSize * (el.lineHeight || 1.25);
+      ctx.save();
+      ctx.translate(el.x, el.y);
+      if (el.rotation) ctx.rotate((el.rotation * Math.PI) / 180);
+      ctx.globalAlpha = el.opacity !== undefined ? el.opacity : 1;
+      ctx.font = `${el.fontStyle || 'normal'} ${el.fontWeight || '700'} ${fontSize}px "${el.fontFamily}", sans-serif`;
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${el.letterSpacing || 0}px`;
+      ctx.textAlign = el.align || 'center';
+      ctx.textBaseline = 'middle';
+      const lines = wrapTextLines(ctx, rawText, el.maxWidth || 0);
+      const totalH = lines.length * lineHeight;
+      let maxLineW = 0;
+      lines.forEach(l => { const w = ctx.measureText(l).width; if (w > maxLineW) maxLineW = w; });
+      if (el.bgEnabled) {
+        const pad = el.bgPadding ?? 12, rad = el.bgRadius ?? 14;
+        let bgX = -maxLineW / 2 - pad;
+        if (el.align === 'left') bgX = -pad;
+        if (el.align === 'right') bgX = -maxLineW - pad;
+        ctx.save();
+        ctx.globalAlpha = (el.bgOpacity ?? 0.9) * (el.opacity ?? 1);
+        ctx.fillStyle = el.bgColor || '#ecfdf5';
+        roundRect(ctx, bgX, -totalH / 2 - pad * 0.6, maxLineW + pad * 2, totalH + pad * 1.2, rad);
+        ctx.fill();
+        ctx.restore();
+      }
+      if (el.shadowBlur > 0 || el.shadowOffsetX !== 0 || el.shadowOffsetY !== 0) {
+        ctx.shadowColor = el.shadowColor || 'rgba(0,0,0,0.4)';
+        ctx.shadowBlur = el.shadowBlur || 0;
+        ctx.shadowOffsetX = el.shadowOffsetX || 0;
+        ctx.shadowOffsetY = el.shadowOffsetY || 0;
+      }
+      const startY = -totalH / 2 + lineHeight / 2;
+      lines.forEach((line, idx) => {
+        const ly = startY + idx * lineHeight;
+        if (el.strokeWidth > 0) {
+          ctx.strokeStyle = el.strokeColor || '#ffffff';
+          ctx.lineWidth = el.strokeWidth;
+          ctx.lineJoin = 'round';
+          ctx.strokeText(line, 0, ly);
+        }
+        ctx.fillStyle = el.color || '#0f172a';
+        ctx.fillText(line, 0, ly);
+        if (el.underline) {
+          const w = ctx.measureText(line).width;
+          let ux = -w / 2;
+          if (el.align === 'left') ux = 0;
+          if (el.align === 'right') ux = -w;
+          ctx.save();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = el.color || '#0f172a';
+          ctx.lineWidth = Math.max(2, fontSize * 0.06);
+          ctx.beginPath();
+          ctx.moveTo(ux, ly + fontSize * 0.45);
+          ctx.lineTo(ux + w, ly + fontSize * 0.45);
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+      ctx.restore();
+    }
+
+    async function drawCard(canvas, student) {
+      canvas.width = project.templateWidth || 1080;
+      canvas.height = project.templateHeight || 1350;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const behind = (project.elements || []).filter(e => e.type === 'photo' && e.layer === 'behind');
+      const front = (project.elements || []).filter(e => !(e.type === 'photo' && e.layer === 'behind'));
+
+      for (const el of behind) await drawPhotoElement(ctx, el, student);
+      if (templateImg) ctx.drawImage(templateImg, 0, 0, canvas.width, canvas.height);
+      for (const el of front) {
+        if (el.type === 'photo') await drawPhotoElement(ctx, el, student);
+        else drawTextElement(ctx, el, student);
+      }
+    }
+
+    function getPrimaryCol() {
+      return (project && Array.isArray(project.columns) && project.columns.length)
+        ? project.columns[0]
+        : 'Nama Siswa';
+    }
+
+    function hasKelasCol() {
+      return project && Array.isArray(project.columns) && project.columns.includes('Kelas');
+    }
+
+    function getFilteredStudents() {
+      if (!project || !project.students) return [];
+      if (!hasKelasCol() || activeClass === 'Semua') return project.students;
+      return project.students.filter(s => (s['Kelas'] || 'Tanpa Kelas') === activeClass);
+    }
+
+    function sanitize(name) {
+      return (name || 'kartu').toString().trim().replace(/[^a-zA-Z0-9-_ ]/g, '').replace(/\s+/g, '_') || 'kartu';
+    }
+
+    async function downloadOne(studentId) {
+      const s = project.students.find(x => x.id === studentId);
+      if (!s) return;
+      const primary = getPrimaryCol();
+      const label = s[primary] || s['Nama Siswa'] || 'kartu';
+      const off = document.createElement('canvas');
+      await drawCard(off, s);
+      const a = document.createElement('a');
+      a.href = off.toDataURL('image/png');
+      a.download = `Kartu_${sanitize(label)}.png`;
+      a.click();
+      showToast(`Kartu ${label} diunduh!`);
+    }
+
+    async function downloadFilteredZIP() {
+      const list = getFilteredStudents();
+      if (!list.length) return;
+      const primary = getPrimaryCol();
+      const zip = new JSZip();
+      const off = document.createElement('canvas');
+      const wrap = document.getElementById('zipProgressWrap');
+      wrap.classList.remove('hidden');
+
+      for (let i = 0; i < list.length; i++) {
+        await drawCard(off, list[i]);
+        const label = list[i][primary] || list[i]['Nama Siswa'] || 'kartu';
+        const blob = await new Promise(res => off.toBlob(res, 'image/png'));
+        zip.file(`${String(i + 1).padStart(2, '0')}_${sanitize(label)}.png`, blob);
+        const pct = Math.round(((i + 1) / list.length) * 90);
+        document.getElementById('zipProgressLabel').textContent = `Merender ${i + 1}/${list.length}...`;
+        document.getElementById('zipProgressPct').textContent = `${pct}%`;
+        document.getElementById('zipProgressBar').style.width = `${pct}%`;
+      }
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = `BulkGen_${sanitize(activeClass)}_${list.length}_Kartu.zip`;
+      a.click();
+      document.getElementById('zipProgressBar').style.width = '100%';
+      document.getElementById('zipProgressPct').textContent = '100%';
+      setTimeout(() => wrap.classList.add('hidden'), 1500);
+      showToast(`Berhasil mengunduh ${list.length} kartu (ZIP)!`);
+    }
+
+    function renderClassFilters() {
+      const wrap = document.getElementById('classFilterWrap');
+      if (!hasKelasCol()) {
+        wrap.innerHTML = '';
+        return;
+      }
+      const classes = ['Semua', ...new Set(project.students.map(s => s['Kelas'] || 'Tanpa Kelas'))];
+      wrap.innerHTML = classes.map(cls => {
+        const active = cls === activeClass;
+        return `<button onclick="setClassFilter('${cls}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${
+          active ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }">${cls}</button>`;
+      }).join('');
+    }
+
+    function setClassFilter(cls) {
+      activeClass = cls;
+      renderClassFilters();
+      renderGallery();
+    }
+
+    async function renderGallery() {
+      const list = getFilteredStudents();
+      const primary = getPrimaryCol();
+      const showKelas = hasKelasCol();
+      document.getElementById('countBadge').textContent = `${list.length} data`;
+      const grid = document.getElementById('galleryGrid');
+      grid.innerHTML = '';
+
+      list.forEach(s => {
+        const title = s[primary] || s['Nama Siswa'] || 'Kartu';
+        const sub = showKelas ? (s['Kelas'] || '-') : '';
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col';
+        card.innerHTML = `
+          <div class="bg-slate-100 p-2">
+            <canvas id="c-${s.id}" class="w-full h-auto block rounded-xl bg-white shadow-sm"></canvas>
+          </div>
+          <div class="p-3.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-bold text-sm text-slate-800 truncate">${title}</p>
+              ${sub ? `<p class="text-[11px] text-slate-500">${sub}</p>` : ''}
+            </div>
+            <button onclick="downloadOne('${s.id}')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold shrink-0 transition">
+              Download
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+        const canvas = document.getElementById(`c-${s.id}`);
+        drawCard(canvas, s);
+      });
+    }
+
+    async function initPortal() {
+      try {
+        const doc = await db.collection('projects').doc('hafalan_aktif').get();
+        if (!doc.exists) {
+          document.getElementById('loadingBox').textContent = 'Belum ada project yang dipublish oleh Admin.';
+          return;
+        }
+        project = doc.data();
+        templateImg = await preloadImage(project.templateUrl);
+        document.getElementById('loadingBox').classList.add('hidden');
+        document.getElementById('subtitleInfo').textContent =
+          `${project.students.length} data • ${project.templateName || 'BulkGen'}`;
+        renderClassFilters();
+        renderGallery();
+      } catch (err) {
+        document.getElementById('loadingBox').textContent = 'Gagal memuat data: ' + err.message;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', initPortal);
+  </script>
+</body>
+</html>
